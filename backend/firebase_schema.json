@@ -19,10 +19,14 @@
         "surface_type": "concrete",
         "width_meters": 1.8
       },
+<<<<<<< Updated upstream
       "connected_nodes": [
         "node_003",
         "node_007"
       ],
+=======
+      "connected_nodes": ["node_003", "node_007"],
+>>>>>>> Stashed changes
       "status": "active",
       "last_verified": "2026-02-28T10:30:00Z",
       "created_at": "2025-08-15T09:00:00Z",
@@ -48,6 +52,7 @@
         "weight_capacity_kg": 1135,
         "door_width_meters": 1.1
       },
+<<<<<<< Updated upstream
       "floors_served": [
         0,
         1,
@@ -58,6 +63,10 @@
         "node_005",
         "node_008"
       ],
+=======
+      "floors_served": [0, 1, 2, 3],
+      "connected_nodes": ["node_005", "node_008"],
+>>>>>>> Stashed changes
       "status": "active",
       "last_verified": "2026-03-01T14:00:00Z",
       "created_at": "2025-08-15T09:00:00Z",
@@ -83,6 +92,7 @@
         "step_count": 24,
         "well_lit": true
       },
+<<<<<<< Updated upstream
       "floors_served": [
         1,
         2,
@@ -92,6 +102,10 @@
         "node_001",
         "node_004"
       ],
+=======
+      "floors_served": [1, 2, 3],
+      "connected_nodes": ["node_001", "node_004"],
+>>>>>>> Stashed changes
       "status": "active",
       "last_verified": "2026-02-25T08:15:00Z",
       "created_at": "2025-08-15T09:00:00Z",
@@ -117,10 +131,14 @@
         "surface_type": "textured_concrete",
         "width_meters": 2.0
       },
+<<<<<<< Updated upstream
       "connected_nodes": [
         "node_003",
         "node_006"
       ],
+=======
+      "connected_nodes": ["node_003", "node_006"],
+>>>>>>> Stashed changes
       "status": "active",
       "last_verified": "2026-03-02T11:00:00Z",
       "created_at": "2025-09-01T10:00:00Z",
@@ -146,6 +164,7 @@
         "weight_capacity_kg": 1590,
         "door_width_meters": 1.3
       },
+<<<<<<< Updated upstream
       "floors_served": [
         0,
         1,
@@ -157,6 +176,10 @@
         "node_002",
         "node_009"
       ],
+=======
+      "floors_served": [0, 1, 2, 3, 4],
+      "connected_nodes": ["node_002", "node_009"],
+>>>>>>> Stashed changes
       "status": "maintenance",
       "last_verified": "2026-02-20T16:45:00Z",
       "created_at": "2025-08-15T09:00:00Z",
@@ -182,10 +205,14 @@
         "surface_type": "anti_slip_concrete",
         "width_meters": 1.5
       },
+<<<<<<< Updated upstream
       "connected_nodes": [
         "node_004",
         "node_010"
       ],
+=======
+      "connected_nodes": ["node_004", "node_010"],
+>>>>>>> Stashed changes
       "status": "active",
       "last_verified": "2026-03-03T13:20:00Z",
       "created_at": "2025-10-01T08:00:00Z",
@@ -211,6 +238,7 @@
         "step_count": 12,
         "well_lit": true
       },
+<<<<<<< Updated upstream
       "floors_served": [
         0,
         1
@@ -219,6 +247,10 @@
         "node_001",
         "node_008"
       ],
+=======
+      "floors_served": [0, 1],
+      "connected_nodes": ["node_001", "node_008"],
+>>>>>>> Stashed changes
       "status": "active",
       "last_verified": "2026-02-27T09:00:00Z",
       "created_at": "2025-08-15T09:00:00Z",
@@ -244,6 +276,7 @@
         "weight_capacity_kg": 900,
         "door_width_meters": 1.0
       },
+<<<<<<< Updated upstream
       "floors_served": [
         0,
         1,
@@ -253,6 +286,10 @@
         "node_002",
         "node_007"
       ],
+=======
+      "floors_served": [0, 1, 2],
+      "connected_nodes": ["node_002", "node_007"],
+>>>>>>> Stashed changes
       "status": "active",
       "last_verified": "2026-03-04T10:30:00Z",
       "created_at": "2025-08-15T09:00:00Z",
@@ -278,6 +315,7 @@
         "step_count": 40,
         "well_lit": true
       },
+<<<<<<< Updated upstream
       "floors_served": [
         0,
         1,
@@ -288,6 +326,10 @@
       "connected_nodes": [
         "node_005"
       ],
+=======
+      "floors_served": [0, 1, 2, 3, 4],
+      "connected_nodes": ["node_005"],
+>>>>>>> Stashed changes
       "status": "active",
       "last_verified": "2026-02-22T07:45:00Z",
       "created_at": "2025-08-15T09:00:00Z",
@@ -313,9 +355,13 @@
         "surface_type": "brushed_concrete",
         "width_meters": 2.2
       },
+<<<<<<< Updated upstream
       "connected_nodes": [
         "node_006"
       ],
+=======
+      "connected_nodes": ["node_006"],
+>>>>>>> Stashed changes
       "status": "active",
       "last_verified": "2026-03-06T15:00:00Z",
       "created_at": "2025-11-01T12:00:00Z",
@@ -323,6 +369,10 @@
       "image_url": "https://firebasestorage.example.com/infrastructure/node_010.jpg"
     }
   },
+<<<<<<< Updated upstream
+=======
+
+>>>>>>> Stashed changes
   "issue_reports": {
     "report_001": {
       "report_id": "report_001",
@@ -343,12 +393,16 @@
       "reported_by": "user_042",
       "assigned_to": "maintenance_team_A",
       "upvotes": 14,
+<<<<<<< Updated upstream
       "upvoted_by": [
         "user_007",
         "user_015",
         "user_023",
         "user_031"
       ],
+=======
+      "upvoted_by": ["user_007", "user_015", "user_023", "user_031"],
+>>>>>>> Stashed changes
       "created_at": "2026-02-28T08:45:00Z",
       "updated_at": "2026-03-04T10:00:00Z",
       "resolved_at": null
@@ -372,6 +426,7 @@
       "reported_by": "user_018",
       "assigned_to": null,
       "upvotes": 27,
+<<<<<<< Updated upstream
       "upvoted_by": [
         "user_001",
         "user_005",
@@ -380,6 +435,9 @@
         "user_033",
         "user_044"
       ],
+=======
+      "upvoted_by": ["user_001", "user_005", "user_012", "user_019", "user_033", "user_044"],
+>>>>>>> Stashed changes
       "created_at": "2026-03-05T14:20:00Z",
       "updated_at": "2026-03-05T14:20:00Z",
       "resolved_at": null
@@ -403,11 +461,15 @@
       "reported_by": "user_005",
       "assigned_to": null,
       "upvotes": 9,
+<<<<<<< Updated upstream
       "upvoted_by": [
         "user_002",
         "user_011",
         "user_038"
       ],
+=======
+      "upvoted_by": ["user_002", "user_011", "user_038"],
+>>>>>>> Stashed changes
       "created_at": "2026-03-01T11:30:00Z",
       "updated_at": "2026-03-01T11:30:00Z",
       "resolved_at": null
@@ -431,10 +493,14 @@
       "reported_by": "user_031",
       "assigned_to": "maintenance_team_B",
       "upvotes": 6,
+<<<<<<< Updated upstream
       "upvoted_by": [
         "user_008",
         "user_022"
       ],
+=======
+      "upvoted_by": ["user_008", "user_022"],
+>>>>>>> Stashed changes
       "created_at": "2026-02-15T16:00:00Z",
       "updated_at": "2026-02-20T09:30:00Z",
       "resolved_at": "2026-02-20T09:30:00Z"
@@ -458,12 +524,16 @@
       "reported_by": "user_012",
       "assigned_to": "maintenance_team_A",
       "upvotes": 11,
+<<<<<<< Updated upstream
       "upvoted_by": [
         "user_003",
         "user_017",
         "user_029",
         "user_041"
       ],
+=======
+      "upvoted_by": ["user_003", "user_017", "user_029", "user_041"],
+>>>>>>> Stashed changes
       "created_at": "2026-02-25T19:00:00Z",
       "updated_at": "2026-03-03T08:15:00Z",
       "resolved_at": null
@@ -487,6 +557,7 @@
       "reported_by": "user_027",
       "assigned_to": null,
       "upvotes": 19,
+<<<<<<< Updated upstream
       "upvoted_by": [
         "user_004",
         "user_010",
@@ -494,6 +565,9 @@
         "user_025",
         "user_039"
       ],
+=======
+      "upvoted_by": ["user_004", "user_010", "user_016", "user_025", "user_039"],
+>>>>>>> Stashed changes
       "created_at": "2026-03-06T07:40:00Z",
       "updated_at": "2026-03-06T07:40:00Z",
       "resolved_at": null
@@ -517,11 +591,15 @@
       "reported_by": "user_009",
       "assigned_to": "maintenance_team_C",
       "upvotes": 8,
+<<<<<<< Updated upstream
       "upvoted_by": [
         "user_014",
         "user_021",
         "user_036"
       ],
+=======
+      "upvoted_by": ["user_014", "user_021", "user_036"],
+>>>>>>> Stashed changes
       "created_at": "2026-02-10T13:00:00Z",
       "updated_at": "2026-02-18T11:45:00Z",
       "resolved_at": "2026-02-18T11:45:00Z"
@@ -546,6 +624,7 @@
       "reported_by": "user_033",
       "assigned_to": "maintenance_team_A",
       "upvotes": 22,
+<<<<<<< Updated upstream
       "upvoted_by": [
         "user_006",
         "user_013",
@@ -553,11 +632,18 @@
         "user_028",
         "user_040"
       ],
+=======
+      "upvoted_by": ["user_006", "user_013", "user_020", "user_028", "user_040"],
+>>>>>>> Stashed changes
       "created_at": "2026-03-02T09:10:00Z",
       "updated_at": "2026-03-05T16:30:00Z",
       "resolved_at": null
     }
   },
+<<<<<<< Updated upstream
+=======
+
+>>>>>>> Stashed changes
   "gamification": {
     "user_points": {
       "user_001": {
@@ -566,12 +652,16 @@
         "total_points": 340,
         "level": 4,
         "rank": "Pathfinder",
+<<<<<<< Updated upstream
         "badges": [
           "first_report",
           "ten_reports",
           "community_hero",
           "ramp_ranger"
         ],
+=======
+        "badges": ["first_report", "ten_reports", "community_hero", "ramp_ranger"],
+>>>>>>> Stashed changes
         "points_history": [
           {
             "points": 10,
@@ -612,6 +702,7 @@
         "total_points": 520,
         "level": 6,
         "rank": "Trailblazer",
+<<<<<<< Updated upstream
         "badges": [
           "first_report",
           "ten_reports",
@@ -620,6 +711,9 @@
           "night_owl",
           "campus_cartographer"
         ],
+=======
+        "badges": ["first_report", "ten_reports", "community_hero", "elevator_expert", "night_owl", "campus_cartographer"],
+>>>>>>> Stashed changes
         "points_history": [
           {
             "points": 10,
@@ -653,10 +747,14 @@
         "total_points": 185,
         "level": 3,
         "rank": "Scout",
+<<<<<<< Updated upstream
         "badges": [
           "first_report",
           "night_owl"
         ],
+=======
+        "badges": ["first_report", "night_owl"],
+>>>>>>> Stashed changes
         "points_history": [
           {
             "points": 10,
@@ -690,9 +788,13 @@
         "total_points": 95,
         "level": 2,
         "rank": "Explorer",
+<<<<<<< Updated upstream
         "badges": [
           "first_report"
         ],
+=======
+        "badges": ["first_report"],
+>>>>>>> Stashed changes
         "points_history": [
           {
             "points": 10,
@@ -719,12 +821,16 @@
         "total_points": 275,
         "level": 4,
         "rank": "Pathfinder",
+<<<<<<< Updated upstream
         "badges": [
           "first_report",
           "ten_reports",
           "ramp_ranger",
           "early_bird"
         ],
+=======
+        "badges": ["first_report", "ten_reports", "ramp_ranger", "early_bird"],
+>>>>>>> Stashed changes
         "points_history": [
           {
             "points": 10,
@@ -764,6 +870,7 @@
       "daily_login": 2
     },
     "levels": {
+<<<<<<< Updated upstream
       "1": {
         "name": "Newcomer",
         "min_points": 0,
@@ -804,6 +911,16 @@
         "min_points": 1600,
         "max_points": null
       }
+=======
+      "1": { "name": "Newcomer", "min_points": 0, "max_points": 49 },
+      "2": { "name": "Explorer", "min_points": 50, "max_points": 149 },
+      "3": { "name": "Scout", "min_points": 150, "max_points": 299 },
+      "4": { "name": "Pathfinder", "min_points": 300, "max_points": 499 },
+      "5": { "name": "Navigator", "min_points": 500, "max_points": 749 },
+      "6": { "name": "Trailblazer", "min_points": 750, "max_points": 1099 },
+      "7": { "name": "Champion", "min_points": 1100, "max_points": 1599 },
+      "8": { "name": "Legend", "min_points": 1600, "max_points": null }
+>>>>>>> Stashed changes
     },
     "badges": {
       "first_report": {
@@ -865,6 +982,7 @@
     },
     "leaderboard": {
       "weekly": [
+<<<<<<< Updated upstream
         {
           "user_id": "user_005",
           "display_name": "Jordan Patel",
@@ -921,3 +1039,21 @@
     }
   }
 }
+=======
+        { "user_id": "user_005", "display_name": "Jordan Patel", "points_this_week": 125 },
+        { "user_id": "user_042", "display_name": "Taylor Brooks", "points_this_week": 75 },
+        { "user_id": "user_001", "display_name": "Alex Rivera", "points_this_week": 60 },
+        { "user_id": "user_027", "display_name": "Morgan Chen", "points_this_week": 15 },
+        { "user_id": "user_012", "display_name": "Sam Nguyen", "points_this_week": 10 }
+      ],
+      "all_time": [
+        { "user_id": "user_005", "display_name": "Jordan Patel", "total_points": 520 },
+        { "user_id": "user_001", "display_name": "Alex Rivera", "total_points": 340 },
+        { "user_id": "user_042", "display_name": "Taylor Brooks", "total_points": 275 },
+        { "user_id": "user_012", "display_name": "Sam Nguyen", "total_points": 185 },
+        { "user_id": "user_027", "display_name": "Morgan Chen", "total_points": 95 }
+      ]
+    }
+  }
+}
+>>>>>>> Stashed changes

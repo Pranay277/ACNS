@@ -4,8 +4,8 @@
  * Renders a table of accessibility issues.
  *
  * Props:
- *   issues  – array of { id, location, issueType, status, reportedAt }
- *   loading – boolean
+ *   issues  - array of issue objects (supports frontend or backend shape)
+ *   loading - boolean
  * ---------------------------------------------------------------
  */
 
@@ -14,8 +14,32 @@ import React from 'react';
 const statusBadge = (s) => {
   const lower = (s || '').toLowerCase();
   if (lower === 'resolved') return <span className="badge-acns badge-resolved">Resolved</span>;
-  if (lower === 'pending')  return <span className="badge-acns badge-pending">Pending</span>;
+  if (lower === 'pending' || lower === 'in_progress') return <span className="badge-acns badge-pending">In Progress</span>;
   return <span className="badge-acns badge-open">Open</span>;
+};
+
+const formatCategory = (value) =>
+  (value || 'Other')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+
+const normalizeIssue = (issue, index) => {
+  const location =
+    typeof issue.location === 'string'
+      ? issue.location
+      : issue.location?.building ||
+        issue.location?.campus_zone ||
+        (issue.location?.latitude != null && issue.location?.longitude != null
+          ? `${issue.location.latitude}, ${issue.location.longitude}`
+          : issue.building || 'Unknown location');
+
+  return {
+    id: issue.id || issue.report_id || index + 1,
+    location,
+    issueType: issue.issueType || issue.title || formatCategory(issue.category),
+    status: issue.status || 'open',
+    reportedAt: issue.reportedAt || issue.created_at || null,
+  };
 };
 
 const IssueTable = ({ issues = [], loading = false }) => {
@@ -23,7 +47,7 @@ const IssueTable = ({ issues = [], loading = false }) => {
     return (
       <div className="text-center py-5" style={{ color: 'var(--text-secondary)' }}>
         <div className="spinner-border text-info" role="status" />
-        <p className="mt-3">Loading issues…</p>
+        <p className="mt-3">Loading issues...</p>
       </div>
     );
   }
@@ -35,6 +59,8 @@ const IssueTable = ({ issues = [], loading = false }) => {
       </div>
     );
   }
+
+  const rows = issues.map(normalizeIssue);
 
   return (
     <div className="glass-card p-0 overflow-hidden animate-in">
@@ -50,20 +76,14 @@ const IssueTable = ({ issues = [], loading = false }) => {
             </tr>
           </thead>
           <tbody>
-            {issues.map((issue, i) => (
-              <tr key={issue.id || i}>
-                <td style={{ color: 'var(--text-secondary)' }}>{issue.report_id || issue.id || i + 1}</td>
-                <td style={{ fontWeight: 500 }}>
-                  {typeof issue.location === 'object' && issue.location !== null 
-                    ? (issue.location.building || issue.location.campus_zone || `${issue.location.latitude}, ${issue.location.longitude}`)
-                    : issue.location}
-                </td>
-                <td>{issue.category || issue.issueType}</td>
+            {rows.map((issue) => (
+              <tr key={issue.id}>
+                <td style={{ color: 'var(--text-secondary)' }}>{issue.id}</td>
+                <td style={{ fontWeight: 500 }}>{issue.location}</td>
+                <td>{issue.issueType}</td>
                 <td>{statusBadge(issue.status)}</td>
                 <td style={{ color: 'var(--text-secondary)', fontSize: '.85rem' }}>
-                  {issue.created_at || issue.reportedAt
-                    ? new Date(issue.created_at || issue.reportedAt).toLocaleDateString()
-                    : '—'}
+                  {issue.reportedAt ? new Date(issue.reportedAt).toLocaleDateString() : '-'}
                 </td>
               </tr>
             ))}

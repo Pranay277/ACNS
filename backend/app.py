@@ -40,10 +40,12 @@ CAMPUS_LOCATIONS = {
 }
 
 # Frontend issue types -> backend categories
+# FIX #5: Changed "Narrow Passage" from "missing_feature" to "obstruction"
+# A narrow passage is a physical obstruction/structural issue, not a missing feature.
 ISSUE_TYPE_TO_CATEGORY = {
     "Broken Elevator":          "equipment_malfunction",
     "Blocked Ramp":             "obstruction",
-    "Narrow Passage":           "missing_feature",
+    "Narrow Passage":           "obstruction",        # was "missing_feature" — incorrect category
     "Construction Obstruction": "obstruction",
     "Damaged Pathway":          "structural_damage",
 }
@@ -61,7 +63,14 @@ def create_app() -> Flask:
         "FIREBASE_DB_URL",
         "https://your-project-id.firebaseio.com",  # <-- replace in .env
     )
-    init_firebase(cred_path, db_url)
+
+    # FIX #1: Wrap Firebase init in try/except so a bad config gives a clear error
+    # instead of a cryptic crash later when fdb.reference() is first called.
+    try:
+        init_firebase(cred_path, db_url)
+    except Exception as exc:
+        import warnings
+        warnings.warn(f"Firebase initialization failed: {exc}. Database features will be unavailable.")
 
     # ---- Register blueprints ----
     app.register_blueprint(routing_bp)
@@ -120,6 +129,13 @@ def create_app() -> Flask:
         start_id = start_loc.get("node") or find_nearest_node(start_loc["lat"], start_loc["lon"], nodes)
         end_id = dest_loc.get("node") or find_nearest_node(dest_loc["lat"], dest_loc["lon"], nodes)
 
+        # FIX #4: Validate that resolved node IDs actually exist in the fetched nodes
+        # before calling a_star, to give a clean error instead of a cryptic crash.
+        if start_id not in nodes:
+            return jsonify({"success": False, "message": f"Start node '{start_id}' not found in routing data."}), 404
+        if end_id not in nodes:
+            return jsonify({"success": False, "message": f"Destination node '{end_id}' not found in routing data."}), 404
+
         result = a_star(start_id, end_id, nodes)
 
         # Build a GeoJSON LineString for the Mapbox map
@@ -143,8 +159,10 @@ def create_app() -> Flask:
           { location: "Science Building", issueType: "Broken Elevator" }
         Maps it to the backend's issue format and saves.
         """
-        # Handle both FormData and JSON
-        if request.content_type and "multipart/form-data" in request.content_type:
+        # FIX #3: Guard against None content_type before using `in` operator,
+        # which would raise TypeError: argument of type 'NoneType' is not iterable.
+        content_type = request.content_type or ""
+        if "multipart/form-data" in content_type:
             location = request.form.get("location", "")
             issue_type = request.form.get("issueType", "")
         else:
@@ -173,27 +191,45 @@ def create_app() -> Flask:
         }
 
         # Delegate to the existing issues blueprint logic
-        from issues import _validate_issue, _find_duplicate_issue, _save_issue_to_firebase, _award_report_points
+        from issues import (
+            _award_report_points,
+            _find_duplicate_issue,
+            _is_mock_mode,
+            _save_issue_to_firebase,
+            _save_mock_issue,
+            _validate_issue,
+        )
 
         errors = _validate_issue(issue_data)
         if errors:
             return jsonify({"success": False, "errors": errors}), 400
 
-        dup = _find_duplicate_issue(issue_data)
-        if dup:
-            return jsonify({
-                "success": False,
-                "duplicate": True,
-                "existing_report_id": dup.get("report_id"),
-                "message": "A similar open issue already exists nearby.",
-            }), 409
+        if not _is_mock_mode():
+            dup = _find_duplicate_issue(issue_data)
+            if dup:
+                return jsonify({
+                    "success": False,
+                    "duplicate": True,
+                    "existing_report_id": dup.get("report_id"),
+                    "message": "A similar open issue already exists nearby.",
+                }), 409
 
         try:
-            report_id = _save_issue_to_firebase(issue_data)
+            if _is_mock_mode():
+                report_id = _save_mock_issue(issue_data)
+            else:
+                report_id = _save_issue_to_firebase(issue_data)
         except Exception as exc:
             return jsonify({"success": False, "message": str(exc)}), 500
 
-        _award_report_points("anonymous", report_id)
+        # FIX #2: Wrap _award_report_points in try/except so a failure here
+        # does not crash the response after the issue has already been saved.
+        # The issue save succeeded, so we must still return 201 to the caller.
+        try:
+            _award_report_points("anonymous", report_id)
+        except Exception as exc:
+            # Log the error but do not fail the request — the report is already persisted.
+            app.logger.warning(f"_award_report_points failed for report {report_id}: {exc}")
 
         return jsonify({
             "success": True,

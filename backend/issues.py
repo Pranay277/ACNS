@@ -92,14 +92,31 @@ logging.basicConfig(level=logging.INFO)
 # ---------------------------------------------------------------------------
 _twilio_client = None
 
-def _get_twilio_client():
-    """Lazy-load the real Twilio client from environment variables."""
+def _is_twilio_configured() -> bool:
+    """True when real-looking Twilio creds are present (not sample placeholders)."""
+    sid = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
+    token = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
+    if not sid or not token:
+        return False
+    placeholders = {
+        "",
+        "ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "your_twilio_auth_token_here",
+        "your_twilio_account_sid",
+        "your_twilio_auth_token",
+    }
+    return sid not in placeholders and token not in placeholders
+
+
+def _get_twilio_client() -> TwilioClient | None:
+    """Return a cached Twilio client when real credentials are configured."""
     global _twilio_client
+    if not _is_twilio_configured():
+        return None
     if _twilio_client is None:
-        sid = os.environ.get("TWILIO_ACCOUNT_SID")
-        token = os.environ.get("TWILIO_AUTH_TOKEN")
-        if sid and token:
-            _twilio_client = TwilioClient(sid, token)
+        sid = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
+        token = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
+        _twilio_client = TwilioClient(sid, token)
     return _twilio_client
 
 
@@ -239,24 +256,67 @@ def _save_issue_to_firebase(issue: dict) -> str:
     return report_id
 
 
+def _save_mock_issue(issue: dict) -> str:
+    """Save an issue to in-memory storage when Firebase is unavailable."""
+    report_id = f"report_{uuid.uuid4().hex[:8]}"
+    record = {
+        "report_id": report_id,
+        "title": issue.get("title", ""),
+        "description": issue.get("description", ""),
+        "category": issue.get("category", "other"),
+        "severity": issue.get("severity", "medium"),
+        "location": {
+            "latitude": issue.get("latitude", 0),
+            "longitude": issue.get("longitude", 0),
+            "building": issue.get("building", ""),
+        },
+        "status": "open",
+        "reported_by": issue.get("reported_by", "anonymous"),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    _mock_issues_storage.append(record)
+    MOCK_ISSUES.append(record)
+    return report_id
+
+
 # ---------------------------------------------------------------------------
 # WhatsApp Notification via Twilio
 # ---------------------------------------------------------------------------
 def _build_whatsapp_message(issue: dict, report_id: str) -> str:
-    """Build a concise, human-readable WhatsApp alert for the supervisor."""
-    
-    # Try to grab the building name, or fallback to the exact coordinates
-    location_str = issue.get('building') or f"{issue['latitude']}, {issue['longitude']}"
-    if issue.get("floor") is not None and issue.get("building"):
-        location_str += f" (Floor: {issue['floor']})"
+    """Build a detailed WhatsApp alert for the supervisor."""
+    severity_emoji = {
+        "low": "[LOW]",
+        "medium": "[MEDIUM]",
+        "high": "[HIGH]",
+        "critical": "[CRITICAL]",
+    }
+    sev = issue.get("severity", "medium")
+    emoji = severity_emoji.get(sev, "[ALERT]")
 
     lines = [
-        f"🚨 *Accessibility Alert*",
-        f"",
-        f"⚠️ *Problem:* {issue['title']}",
-        f"📍 *Location:* {location_str}",
-        f"🗺️ *Map:* https://www.google.com/maps?q={issue['latitude']},{issue['longitude']}",
+        "*New Accessibility Issue Reported*",
+        "",
+        f"{emoji} *Severity:* {sev.upper()}",
+        f"*Title:* {issue['title']}",
+        f"*Description:* {issue['description']}",
+        f"*Category:* {issue['category'].replace('_', ' ').title()}",
+        f"*Location:* ({issue['latitude']}, {issue['longitude']})",
+        f"*Map:* https://www.google.com/maps?q={issue['latitude']},{issue['longitude']}",
     ]
+
+    if issue.get("building"):
+        lines.append(f"*Building:* {issue['building']}")
+    if issue.get("floor") is not None:
+        lines.append(f"*Floor:* {issue['floor']}")
+    if issue.get("image_url"):
+        lines.append(f"*Photo:* {issue['image_url']}")
+
+    lines.extend([
+        "",
+        f"*Report ID:* {report_id}",
+        f"*Reported by:* {issue.get('reported_by', 'anonymous')}",
+        f"*Time:* {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
+    ])
 
     return "\n".join(lines)
 
@@ -288,7 +348,7 @@ def _send_whatsapp_notification(issue: dict, report_id: str) -> dict:
     # Fallback mock
     print("\n" + "="*50)
     print("📱 [WHATSAPP NOTIFICATION]")
-    print(body)
+    print(f"Sample notification prepared for report {report_id}.")
     print("="*50 + "\n")
     return {"success": True, "message_sid": "mock_sid_12345"}
 
@@ -368,25 +428,7 @@ def report_issue():
     # ---- Save to Firebase ----
     try:
         if _is_mock_mode():
-            report_id = f"report_{uuid.uuid4().hex[:8]}"
-            now = datetime.now(timezone.utc).isoformat()
-            record = {
-                "report_id": report_id,
-                "title": data.get("title", ""),
-                "description": data.get("description", ""),
-                "category": data.get("category", "other"),
-                "severity": data.get("severity", "medium"),
-                "location": {
-                    "latitude": data.get("latitude", 0),
-                    "longitude": data.get("longitude", 0),
-                    "building": data.get("building", ""),
-                },
-                "status": "open",
-                "reported_by": data.get("reported_by", "anonymous"),
-                "created_at": now,
-            }
-            _mock_issues_storage.append(record)
-            MOCK_ISSUES.append(record)
+            report_id = _save_mock_issue(data)
         else:
             report_id = _save_issue_to_firebase(data)
     except Exception as exc:
@@ -397,8 +439,18 @@ def report_issue():
         }), 500
 
     # ---- Send WhatsApp notification (non-blocking) ----
+    twilio_configured = _is_twilio_configured()
+    sample_whatsapp_message = _build_whatsapp_message(data, report_id)
+
     _send_whatsapp_async(data, report_id)
-    whatsapp_status = "sent_mock"
+    whatsapp_status = "sent" if twilio_configured else "sent_mock"
+    if not twilio_configured:
+        logger.warning(
+            "Twilio credentials not configured (or sample placeholders in use) - "
+            "WhatsApp notification skipped for report %s.",
+            report_id,
+        )
+        logger.info("Sample WhatsApp message prepared for report %s.", report_id)
 
     # ---- Award gamification points (fire & forget) ----
     _award_report_points(data.get("reported_by", "anonymous"), report_id)
@@ -406,8 +458,11 @@ def report_issue():
     return jsonify({
         "success": True,
         "report_id": report_id,
-        "message": "Issue reported successfully. Supervisor notified via Mock WhatsApp.",
+        "message": "Issue reported successfully. Supervisor notified."
+                   if twilio_configured
+                   else "Issue reported successfully. Supervisor notified via Mock WhatsApp.",
         "whatsapp_status": whatsapp_status,
+        "sample_whatsapp_message": sample_whatsapp_message,
     }), 201
 
 
@@ -428,17 +483,17 @@ def list_issues():
         status_filter = request.args.get("status")
         category_filter = request.args.get("category")
         severity_filter = request.args.get("severity")
-        
+
         if status_filter:
             results = [r for r in results if r.get("status") == status_filter]
         if category_filter:
             results = [r for r in results if r.get("category") == category_filter]
         if severity_filter:
             results = [r for r in results if r.get("severity") == severity_filter]
-        
+
         results.sort(key=lambda r: r.get("created_at", ""), reverse=True)
         return jsonify({"count": len(results), "issues": results}), 200
-    
+
     ref = db.reference("issue_reports")
     snapshot: dict = ref.get() or {}
 

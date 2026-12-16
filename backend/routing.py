@@ -39,14 +39,14 @@ _use_mock_data = False
 def init_firebase(cred_path: str, database_url: str) -> None:
     """Initialize Firebase Admin SDK (safe to call multiple times)."""
     global _firebase_initialized, _use_mock_data
-    
+
     if not _firebase_initialized:
         # Check if we're in development mode (no real credentials)
         if cred_path == "serviceAccountKey.json" or "your-project" in database_url:
             _use_mock_data = True
             _firebase_initialized = True
             return
-            
+
         try:
             cred = credentials.Certificate(cred_path)
             firebase_admin.initialize_app(cred, {"databaseURL": database_url})
@@ -223,7 +223,7 @@ def fetch_nodes_from_firebase() -> dict[str, Node]:
     """
     if _use_mock_data:
         return {nid: _parse_node(nid, ndata) for nid, ndata in MOCK_NODES.items()}
-    
+
     ref = db.reference("infrastructure_nodes")
     snapshot = ref.get() or {}
     return {nid: _parse_node(nid, ndata) for nid, ndata in snapshot.items()}
