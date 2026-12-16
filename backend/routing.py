@@ -363,7 +363,11 @@ def _fail(message: str) -> dict:
 # ---------------------------------------------------------------------------
 # Flask API Endpoints
 # ---------------------------------------------------------------------------
+<<<<<<< Updated upstream
 @routing_bp.route("/api/route/advanced", methods=["POST"])
+=======
+@routing_bp.route("/api/route", methods=["POST"])
+>>>>>>> Stashed changes
 def calculate_route():
     """
     Calculate an accessible route between two coordinates.

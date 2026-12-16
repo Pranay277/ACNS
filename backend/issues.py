@@ -16,7 +16,10 @@ Environment variables required:
 """
 
 import logging
+<<<<<<< Updated upstream
 import math
+=======
+>>>>>>> Stashed changes
 import os
 import uuid
 from datetime import datetime, timezone
@@ -43,13 +46,38 @@ logging.basicConfig(level=logging.INFO)
 _twilio_client: TwilioClient | None = None
 
 
+<<<<<<< Updated upstream
+def _is_twilio_configured() -> bool:
+    """True when real-looking Twilio creds are present (not sample placeholders)."""
+    sid = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
+    token = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
+    if not sid or not token:
+        return False
+    placeholders = {
+        "",
+        "ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "your_twilio_auth_token_here",
+        "your_twilio_account_sid",
+        "your_twilio_auth_token",
+    }
+    return sid not in placeholders and token not in placeholders
+
+
+=======
+>>>>>>> Stashed changes
 def _get_twilio_client() -> TwilioClient:
     """Return a cached Twilio client, initializing on first call."""
     global _twilio_client
     if _twilio_client is None:
+<<<<<<< Updated upstream
+        sid = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
+        token = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
+        if not _is_twilio_configured():
+=======
         sid = os.environ.get("TWILIO_ACCOUNT_SID", "")
         token = os.environ.get("TWILIO_AUTH_TOKEN", "")
         if not sid or not token:
+>>>>>>> Stashed changes
             raise RuntimeError(
                 "TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN environment "
                 "variables must be set for WhatsApp notifications."
@@ -103,6 +131,7 @@ def _validate_issue(data: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
+<<<<<<< Updated upstream
 # Duplicate Detection
 # ---------------------------------------------------------------------------
 def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -151,6 +180,8 @@ def _find_duplicate_issue(data: dict, radius_m: float = 50.0) -> dict | None:
 
 
 # ---------------------------------------------------------------------------
+=======
+>>>>>>> Stashed changes
 # Firebase Persistence
 # ---------------------------------------------------------------------------
 def _save_issue_to_firebase(issue: dict) -> str:
@@ -197,6 +228,57 @@ def _save_issue_to_firebase(issue: dict) -> str:
 # ---------------------------------------------------------------------------
 # WhatsApp Notification via Twilio
 # ---------------------------------------------------------------------------
+<<<<<<< Updated upstream
+SAMPLE_WHATSAPP_MESSAGE = """*New Accessibility Issue Reported* (sample)
+
+Severity: HIGH
+Title: Broken Elevator at Science Building
+Description: Broken Elevator reported at Science Building.
+Category: Equipment Malfunction
+Location: (35.2058, -97.4457)
+Building: Science Building
+Floor: 0
+
+Report ID: report_sample01
+Reported by: anonymous
+Time: 2026-04-08 12:00 UTC
+"""
+
+
+def _build_whatsapp_message(issue: dict, report_id: str) -> str:
+    """Build a human-readable WhatsApp alert for the supervisor."""
+    severity_emoji = {
+        "low": "[LOW]",
+        "medium": "[MEDIUM]",
+        "high": "[HIGH]",
+        "critical": "[CRITICAL]",
+    }
+    sev = issue.get("severity", "medium")
+    emoji = severity_emoji.get(sev, "[ALERT]")
+
+    lines = [
+        "*New Accessibility Issue Reported*",
+        "",
+        f"{emoji} *Severity:* {sev.upper()}",
+        f"*Title:* {issue['title']}",
+        f"*Description:* {issue['description']}",
+        f"*Category:* {issue['category'].replace('_', ' ').title()}",
+        f"*Location:* ({issue['latitude']}, {issue['longitude']})",
+    ]
+
+    if issue.get("building"):
+        lines.append(f"*Building:* {issue['building']}")
+    if issue.get("floor") is not None:
+        lines.append(f"*Floor:* {issue['floor']}")
+    if issue.get("image_url"):
+        lines.append(f"*Photo:* {issue['image_url']}")
+
+    lines.extend([
+        "",
+        f"*Report ID:* {report_id}",
+        f"*Reported by:* {issue.get('reported_by', 'anonymous')}",
+        f"*Time:* {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
+=======
 def _build_whatsapp_message(issue: dict, report_id: str) -> str:
     """Build a human-readable WhatsApp alert for the supervisor."""
     severity_emoji = {
@@ -230,6 +312,7 @@ def _build_whatsapp_message(issue: dict, report_id: str) -> str:
         f"🆔 *Report ID:* {report_id}",
         f"👤 *Reported by:* {issue.get('reported_by', 'anonymous')}",
         f"🕐 *Time:* {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
+>>>>>>> Stashed changes
     ])
 
     return "\n".join(lines)
@@ -328,6 +411,7 @@ def report_issue():
             "message": "Validation failed.",
         }), 400
 
+<<<<<<< Updated upstream
     # ---- Duplicate check ----
     existing = _find_duplicate_issue(data)
     if existing:
@@ -338,6 +422,8 @@ def report_issue():
             "message": "A similar open issue already exists nearby.",
         }), 409
 
+=======
+>>>>>>> Stashed changes
     # ---- Save to Firebase ----
     try:
         report_id = _save_issue_to_firebase(data)
@@ -350,21 +436,35 @@ def report_issue():
 
     # ---- Send WhatsApp notification (non-blocking) ----
     whatsapp_status = "skipped"
+<<<<<<< Updated upstream
+    twilio_configured = _is_twilio_configured()
+    sample_whatsapp_message = _build_whatsapp_message(data, report_id)
+=======
     twilio_configured = bool(
         os.environ.get("TWILIO_ACCOUNT_SID")
         and os.environ.get("TWILIO_AUTH_TOKEN")
     )
+>>>>>>> Stashed changes
 
     if twilio_configured:
         _send_whatsapp_async(data, report_id)
         whatsapp_status = "sent"
     else:
         logger.warning(
+<<<<<<< Updated upstream
+            "Twilio credentials not configured (or sample placeholders in use) - "
+            "WhatsApp notification skipped for report %s.",
+            report_id,
+        )
+        logger.info("Sample WhatsApp message for %s:\n%s", report_id, sample_whatsapp_message)
+        whatsapp_status = "skipped_sample_mode"
+=======
             "Twilio credentials not configured — WhatsApp notification "
             "skipped for report %s.",
             report_id,
         )
         whatsapp_status = "skipped_no_credentials"
+>>>>>>> Stashed changes
 
     # ---- Award gamification points (fire & forget) ----
     _award_report_points(data.get("reported_by", "anonymous"), report_id)
@@ -374,8 +474,14 @@ def report_issue():
         "report_id": report_id,
         "message": "Issue reported successfully. Supervisor notified."
                    if whatsapp_status == "sent"
+<<<<<<< Updated upstream
+                   else "Issue reported successfully. WhatsApp notification skipped (sample Twilio config).",
+        "whatsapp_status": whatsapp_status,
+        "sample_whatsapp_message": sample_whatsapp_message,
+=======
                    else "Issue reported successfully. WhatsApp notification skipped (Twilio not configured).",
         "whatsapp_status": whatsapp_status,
+>>>>>>> Stashed changes
     }), 201
 
 
@@ -510,11 +616,15 @@ def update_issue_status(report_id: str):
     ref.update(updates)
 
     # Notify supervisor when status changes
+<<<<<<< Updated upstream
+    if _is_twilio_configured() and new_status == "resolved":
+=======
     twilio_configured = bool(
         os.environ.get("TWILIO_ACCOUNT_SID")
         and os.environ.get("TWILIO_AUTH_TOKEN")
     )
     if twilio_configured and new_status == "resolved":
+>>>>>>> Stashed changes
         _send_resolution_whatsapp_async(report, report_id)
 
     return jsonify({

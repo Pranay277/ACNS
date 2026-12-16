@@ -71,8 +71,8 @@ class MapErrorBoundary extends Component {
 const MapViewInner = ({
   route = null,
   markers = [],
-  center = [-97.7431, 30.2672],
-  zoom = 15,
+  center = [-97.4465, 35.2058],
+  zoom = 16,
 }) => {
   const mapContainer = useRef(null);
   const mapRef = useRef(null);
@@ -185,13 +185,26 @@ const MapViewInner = ({
         style={{ background: 'var(--bg-card)', border: '1px dashed var(--accent)' }}
       >
         <div className="text-center p-4">
-          <div style={{ fontSize: '2.5rem', marginBottom: 8 }}>🗺️</div>
-          <h5 style={{ color: 'var(--accent)', fontWeight: 700 }}>Campus Map</h5>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '.9rem', maxWidth: 380, margin: '0 auto' }}>
+          <div style={{ fontSize: '2.5rem', marginBottom: 8 }}>Map</div>
+          <h5 style={{ color: 'var(--accent)', fontWeight: 700 }}>Campus Map Preview</h5>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '.9rem', maxWidth: 420, margin: '0 auto 12px' }}>
             {!hasToken
-              ? 'Set REACT_APP_MAPBOX_TOKEN in your .env file to enable the interactive map.'
+              ? 'Mapbox token is not configured yet. Sample mode is active so the rest of the app can be demoed.'
               : 'Map encountered an error. Check the browser console.'}
           </p>
+          {route?.coordinates?.length ? (
+            <div style={{ fontSize: '.85rem', color: 'var(--text-primary)' }}>
+              <div>Route loaded: {route.coordinates.length} points</div>
+              <div style={{ color: 'var(--text-secondary)', marginTop: 6 }}>
+                Start: [{route.coordinates[0][1].toFixed(4)}, {route.coordinates[0][0].toFixed(4)}] | End: [
+                {route.coordinates[route.coordinates.length - 1][1].toFixed(4)}, {route.coordinates[route.coordinates.length - 1][0].toFixed(4)}]
+              </div>
+            </div>
+          ) : (
+            <p style={{ color: 'var(--text-secondary)', fontSize: '.85rem', margin: 0 }}>
+              Select start and destination to preview route data.
+            </p>
+          )}
         </div>
       </div>
     );
