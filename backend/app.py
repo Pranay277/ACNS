@@ -1,26 +1,16 @@
 """
 Flask Application Entry Point
 ==============================
-<<<<<<< Updated upstream
 Registers all blueprints and initializes Firebase.
 
 Usage:
     1. Copy .env.example -> .env and fill in your values
     2. Run:  python app.py
     3. Or:   flask run
-=======
-Registers the accessible routing blueprint and initializes Firebase.
-
-Usage:
-    1. Set env vars:  FIREBASE_CRED_PATH, FIREBASE_DB_URL
-    2. Run:           python app.py
-    3. Or:            flask run
->>>>>>> Stashed changes
 """
 
 import os
 
-<<<<<<< Updated upstream
 from dotenv import load_dotenv
 load_dotenv()  # Load .env file (Firebase creds, Twilio keys, etc.)
 
@@ -37,16 +27,16 @@ from issues import issues_bp
 # Used by the frontend which sends building names, not lat/lon
 # ---------------------------------------------------------------------------
 CAMPUS_LOCATIONS = {
-    "Main Library":         {"lat": 35.2062, "lon": -97.4463, "node": "node_002"},
-    "Science Building":     {"lat": 35.2058, "lon": -97.4457, "node": "node_001"},
-    "Student Center":       {"lat": 35.2070, "lon": -97.4471, "node": "node_004"},
-    "Engineering Hall":     {"lat": 35.2050, "lon": -97.4480, "node": "node_005"},
-    "Arts Building":        {"lat": 35.2075, "lon": -97.4450, "node": "node_007"},
-    "Sports Complex":       {"lat": 35.2040, "lon": -97.4495, "node": "node_010"},
-    "Parking Garage A":     {"lat": 35.2045, "lon": -97.4490, "node": "node_006"},
-    "Dormitory West":       {"lat": 35.2051, "lon": -97.4481, "node": "node_009"},
-    "Administration Block": {"lat": 35.2074, "lon": -97.4448, "node": "node_008"},
-    "Cafeteria":            {"lat": 35.2059, "lon": -97.4456, "node": "node_003"},
+    "Arts College":             {"lat": 17.4190, "lon": 78.5265, "node": "node_001"},
+    "Engineering College":      {"lat": 17.4160, "lon": 78.5248, "node": "node_002"},
+    "Science College":          {"lat": 17.4175, "lon": 78.5260, "node": "node_003"},
+    "Administrative Building":  {"lat": 17.4180, "lon": 78.5270, "node": "node_004"},
+    "University Library":       {"lat": 17.4168, "lon": 78.5255, "node": "node_005"},
+    "MBA Department":           {"lat": 17.4145, "lon": 78.5238, "node": "node_006"},
+    "Law College":              {"lat": 17.4200, "lon": 78.5278, "node": "node_007"},
+    "Sports Complex":           {"lat": 17.4130, "lon": 78.5250, "node": "node_008"},
+    "Jubilee Hall":             {"lat": 17.4185, "lon": 78.5280, "node": "node_009"},
+    "Main Gate":                {"lat": 17.4159, "lon": 78.5247, "node": "node_010"},
 }
 
 # Frontend issue types -> backend categories
@@ -61,15 +51,6 @@ ISSUE_TYPE_TO_CATEGORY = {
 }
 
 
-=======
-from flask import Flask
-from flask_cors import CORS
-
-from routing import routing_bp, init_firebase
-from issues import issues_bp
-
-
->>>>>>> Stashed changes
 def create_app() -> Flask:
     app = Flask(__name__)
     CORS(app)  # Allow frontend to call the API
@@ -80,7 +61,6 @@ def create_app() -> Flask:
     )
     db_url = os.environ.get(
         "FIREBASE_DB_URL",
-<<<<<<< Updated upstream
         "https://your-project-id.firebaseio.com",  # <-- replace in .env
     )
 
@@ -91,11 +71,6 @@ def create_app() -> Flask:
     except Exception as exc:
         import warnings
         warnings.warn(f"Firebase initialization failed: {exc}. Database features will be unavailable.")
-=======
-        "https://your-project-id.firebaseio.com",  # <-- replace this
-    )
-    init_firebase(cred_path, db_url)
->>>>>>> Stashed changes
 
     # ---- Register blueprints ----
     app.register_blueprint(routing_bp)
@@ -106,7 +81,21 @@ def create_app() -> Flask:
     def health():
         return {"status": "ok", "service": "accessible-routing-api"}
 
-<<<<<<< Updated upstream
+    # ---- Status check (for frontend to detect demo mode) ----
+    @app.route("/api/status", methods=["GET"])
+    def get_status():
+        from routing import _use_mock_data
+        return jsonify({
+            "demo_mode": _use_mock_data,
+            "firebase_configured": not _use_mock_data
+        }), 200
+
+    # --- GET /api/locations ---
+    @app.route("/api/locations", methods=["GET"])
+    def get_locations():
+        """Returns the dictionary of campus buildings and their coordinates."""
+        return jsonify(CAMPUS_LOCATIONS), 200
+
     # ================================================================
     # Frontend-compatible endpoints
     # ================================================================
@@ -183,8 +172,8 @@ def create_app() -> Flask:
 
         # Map location name to coordinates
         loc_data = CAMPUS_LOCATIONS.get(location, {})
-        lat = loc_data.get("lat", 35.2058)
-        lon = loc_data.get("lon", -97.4457)
+        lat = loc_data.get("lat", 17.4190)
+        lon = loc_data.get("lon", 78.5265)
 
         # Map frontend issue type to backend category
         category = ISSUE_TYPE_TO_CATEGORY.get(issue_type, "other")
@@ -202,23 +191,34 @@ def create_app() -> Flask:
         }
 
         # Delegate to the existing issues blueprint logic
-        from issues import _validate_issue, _find_duplicate_issue, _save_issue_to_firebase, _award_report_points
+        from issues import (
+            _award_report_points,
+            _find_duplicate_issue,
+            _is_mock_mode,
+            _save_issue_to_firebase,
+            _save_mock_issue,
+            _validate_issue,
+        )
 
         errors = _validate_issue(issue_data)
         if errors:
             return jsonify({"success": False, "errors": errors}), 400
 
-        dup = _find_duplicate_issue(issue_data)
-        if dup:
-            return jsonify({
-                "success": False,
-                "duplicate": True,
-                "existing_report_id": dup.get("report_id"),
-                "message": "A similar open issue already exists nearby.",
-            }), 409
+        if not _is_mock_mode():
+            dup = _find_duplicate_issue(issue_data)
+            if dup:
+                return jsonify({
+                    "success": False,
+                    "duplicate": True,
+                    "existing_report_id": dup.get("report_id"),
+                    "message": "A similar open issue already exists nearby.",
+                }), 409
 
         try:
-            report_id = _save_issue_to_firebase(issue_data)
+            if _is_mock_mode():
+                report_id = _save_mock_issue(issue_data)
+            else:
+                report_id = _save_issue_to_firebase(issue_data)
         except Exception as exc:
             return jsonify({"success": False, "message": str(exc)}), 500
 
@@ -245,11 +245,16 @@ def create_app() -> Flask:
         Format: { leaderboard: [{ rank, username, points }, ...] }
         """
         try:
-            ref = fdb.reference("gamification/leaderboard/all_time")
-            data = ref.get() or []
+            ref = fdb.reference("gamification/user_points")
+            data = ref.get() or {}
+
+            # 'data' is a dict of { user_id: { ... } }
+            users = list(data.values())
+            # Sort by total_points descending
+            users.sort(key=lambda u: u.get("total_points", 0), reverse=True)
 
             leaderboard = []
-            for i, entry in enumerate(data):
+            for i, entry in enumerate(users):
                 leaderboard.append({
                     "rank": i + 1,
                     "username": entry.get("display_name", entry.get("user_id", "Unknown")),
@@ -284,15 +289,9 @@ def create_app() -> Flask:
             "message": "Login successful.",
         }), 200
 
-=======
->>>>>>> Stashed changes
     return app
 
 
 if __name__ == "__main__":
     app = create_app()
-<<<<<<< Updated upstream
     app.run(debug=True, host="0.0.0.0", port=5000)
-=======
-    app.run(debug=True, host="0.0.0.0", port=5000)
->>>>>>> Stashed changes

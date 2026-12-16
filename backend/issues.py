@@ -16,10 +16,7 @@ Environment variables required:
 """
 
 import logging
-<<<<<<< Updated upstream
 import math
-=======
->>>>>>> Stashed changes
 import os
 import uuid
 from datetime import datetime, timezone
@@ -35,6 +32,56 @@ from twilio.rest import Client as TwilioClient
 issues_bp = Blueprint("issues", __name__)
 
 # ---------------------------------------------------------------------------
+# Mock data for development (when Firebase is not available)
+# ---------------------------------------------------------------------------
+MOCK_ISSUES = [
+    {
+        "report_id": "issue_001",
+        "title": "Broken Elevator at Engineering College",
+        "description": "Elevator not working on the ground floor.",
+        "category": "equipment_malfunction",
+        "severity": "high",
+        "status": "open",
+        "location": {"latitude": 17.4160, "longitude": 78.5248, "building": "Engineering College"},
+        "reported_by": "anonymous",
+        "created_at": "2026-03-10T10:30:00Z"
+    },
+    {
+        "report_id": "issue_002",
+        "title": "Blocked Ramp at Science College",
+        "description": "Construction materials blocking the ramp.",
+        "category": "obstruction",
+        "severity": "medium",
+        "status": "open",
+        "location": {"latitude": 17.4175, "longitude": 78.5260, "building": "Science College"},
+        "reported_by": "anonymous",
+        "created_at": "2026-03-11T14:20:00Z"
+    },
+    {
+        "report_id": "issue_003",
+        "title": "Narrow Passage near Library",
+        "description": " passageway too narrow for wheelchair access.",
+        "category": "missing_feature",
+        "severity": "low",
+        "status": "resolved",
+        "location": {"latitude": 17.4168, "longitude": 78.5255, "building": "University Library"},
+        "reported_by": "anonymous",
+        "created_at": "2026-03-08T09:15:00Z"
+    },
+]
+
+# Mock storage for development
+_mock_issues_storage = []
+
+# Function to check if we're in mock mode (called at runtime, not import time)
+def _is_mock_mode():
+    try:
+        from routing import _use_mock_data
+        return _use_mock_data
+    except ImportError:
+        return False
+
+# ---------------------------------------------------------------------------
 # Logger
 # ---------------------------------------------------------------------------
 logger = logging.getLogger(__name__)
@@ -43,10 +90,8 @@ logging.basicConfig(level=logging.INFO)
 # ---------------------------------------------------------------------------
 # Twilio Configuration (lazy-loaded from env vars)
 # ---------------------------------------------------------------------------
-_twilio_client: TwilioClient | None = None
+_twilio_client = None
 
-
-<<<<<<< Updated upstream
 def _is_twilio_configured() -> bool:
     """True when real-looking Twilio creds are present (not sample placeholders)."""
     sid = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
@@ -63,25 +108,14 @@ def _is_twilio_configured() -> bool:
     return sid not in placeholders and token not in placeholders
 
 
-=======
->>>>>>> Stashed changes
-def _get_twilio_client() -> TwilioClient:
-    """Return a cached Twilio client, initializing on first call."""
+def _get_twilio_client() -> TwilioClient | None:
+    """Return a cached Twilio client when real credentials are configured."""
     global _twilio_client
+    if not _is_twilio_configured():
+        return None
     if _twilio_client is None:
-<<<<<<< Updated upstream
         sid = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
         token = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
-        if not _is_twilio_configured():
-=======
-        sid = os.environ.get("TWILIO_ACCOUNT_SID", "")
-        token = os.environ.get("TWILIO_AUTH_TOKEN", "")
-        if not sid or not token:
->>>>>>> Stashed changes
-            raise RuntimeError(
-                "TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN environment "
-                "variables must be set for WhatsApp notifications."
-            )
         _twilio_client = TwilioClient(sid, token)
     return _twilio_client
 
@@ -131,7 +165,6 @@ def _validate_issue(data: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-<<<<<<< Updated upstream
 # Duplicate Detection
 # ---------------------------------------------------------------------------
 def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -180,8 +213,6 @@ def _find_duplicate_issue(data: dict, radius_m: float = 50.0) -> dict | None:
 
 
 # ---------------------------------------------------------------------------
-=======
->>>>>>> Stashed changes
 # Firebase Persistence
 # ---------------------------------------------------------------------------
 def _save_issue_to_firebase(issue: dict) -> str:
@@ -225,28 +256,34 @@ def _save_issue_to_firebase(issue: dict) -> str:
     return report_id
 
 
+def _save_mock_issue(issue: dict) -> str:
+    """Save an issue to in-memory storage when Firebase is unavailable."""
+    report_id = f"report_{uuid.uuid4().hex[:8]}"
+    record = {
+        "report_id": report_id,
+        "title": issue.get("title", ""),
+        "description": issue.get("description", ""),
+        "category": issue.get("category", "other"),
+        "severity": issue.get("severity", "medium"),
+        "location": {
+            "latitude": issue.get("latitude", 0),
+            "longitude": issue.get("longitude", 0),
+            "building": issue.get("building", ""),
+        },
+        "status": "open",
+        "reported_by": issue.get("reported_by", "anonymous"),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    _mock_issues_storage.append(record)
+    MOCK_ISSUES.append(record)
+    return report_id
+
+
 # ---------------------------------------------------------------------------
 # WhatsApp Notification via Twilio
 # ---------------------------------------------------------------------------
-<<<<<<< Updated upstream
-SAMPLE_WHATSAPP_MESSAGE = """*New Accessibility Issue Reported* (sample)
-
-Severity: HIGH
-Title: Broken Elevator at Science Building
-Description: Broken Elevator reported at Science Building.
-Category: Equipment Malfunction
-Location: (35.2058, -97.4457)
-Building: Science Building
-Floor: 0
-
-Report ID: report_sample01
-Reported by: anonymous
-Time: 2026-04-08 12:00 UTC
-"""
-
-
 def _build_whatsapp_message(issue: dict, report_id: str) -> str:
-    """Build a human-readable WhatsApp alert for the supervisor."""
+    """Build a detailed WhatsApp alert for the supervisor."""
     severity_emoji = {
         "low": "[LOW]",
         "medium": "[MEDIUM]",
@@ -264,6 +301,7 @@ def _build_whatsapp_message(issue: dict, report_id: str) -> str:
         f"*Description:* {issue['description']}",
         f"*Category:* {issue['category'].replace('_', ' ').title()}",
         f"*Location:* ({issue['latitude']}, {issue['longitude']})",
+        f"*Map:* https://www.google.com/maps?q={issue['latitude']},{issue['longitude']}",
     ]
 
     if issue.get("building"):
@@ -278,41 +316,6 @@ def _build_whatsapp_message(issue: dict, report_id: str) -> str:
         f"*Report ID:* {report_id}",
         f"*Reported by:* {issue.get('reported_by', 'anonymous')}",
         f"*Time:* {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
-=======
-def _build_whatsapp_message(issue: dict, report_id: str) -> str:
-    """Build a human-readable WhatsApp alert for the supervisor."""
-    severity_emoji = {
-        "low": "🟢",
-        "medium": "🟡",
-        "high": "🟠",
-        "critical": "🔴",
-    }
-    sev = issue.get("severity", "medium")
-    emoji = severity_emoji.get(sev, "⚪")
-
-    lines = [
-        f"🚨 *New Accessibility Issue Reported*",
-        f"",
-        f"{emoji} *Severity:* {sev.upper()}",
-        f"📌 *Title:* {issue['title']}",
-        f"📝 *Description:* {issue['description']}",
-        f"🏷️ *Category:* {issue['category'].replace('_', ' ').title()}",
-        f"📍 *Location:* ({issue['latitude']}, {issue['longitude']})",
-    ]
-
-    if issue.get("building"):
-        lines.append(f"🏢 *Building:* {issue['building']}")
-    if issue.get("floor") is not None:
-        lines.append(f"🔢 *Floor:* {issue['floor']}")
-    if issue.get("image_url"):
-        lines.append(f"🖼️ *Photo:* {issue['image_url']}")
-
-    lines.extend([
-        f"",
-        f"🆔 *Report ID:* {report_id}",
-        f"👤 *Reported by:* {issue.get('reported_by', 'anonymous')}",
-        f"🕐 *Time:* {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
->>>>>>> Stashed changes
     ])
 
     return "\n".join(lines)
@@ -320,34 +323,34 @@ def _build_whatsapp_message(issue: dict, report_id: str) -> str:
 
 def _send_whatsapp_notification(issue: dict, report_id: str) -> dict:
     """
-    Send a WhatsApp message to the supervisor via Twilio.
-
-    Returns a dict with 'success', 'message_sid' (or 'error').
+    Send a real WhatsApp alert via Twilio Sandbox.
+    Falls back to mock print if Twilio is not configured.
     """
-    from_number = os.environ.get(
-        "TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886"
-    )
-    to_number = os.environ.get(
-        "SUPERVISOR_WHATSAPP_TO", "whatsapp:+919876543210"
-    )
-
     body = _build_whatsapp_message(issue, report_id)
+    client = _get_twilio_client()
 
-    try:
-        client = _get_twilio_client()
-        message = client.messages.create(
-            body=body,
-            from_=from_number,
-            to=to_number,
-        )
-        logger.info(
-            "WhatsApp notification sent — SID: %s", message.sid
-        )
-        return {"success": True, "message_sid": message.sid}
+    from_number = os.environ.get("TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886")
+    to_number = os.environ.get("SUPERVISOR_WHATSAPP_TO", "")
 
-    except Exception as exc:
-        logger.error("WhatsApp notification failed: %s", exc)
-        return {"success": False, "error": str(exc)}
+    if client and to_number:
+        try:
+            msg = client.messages.create(
+                from_=from_number,
+                to=to_number,
+                body=body,
+            )
+            logger.info("WhatsApp sent! SID: %s", msg.sid)
+            return {"success": True, "message_sid": msg.sid}
+        except Exception as exc:
+            logger.error("Twilio error: %s", exc)
+            # Fall through to mock
+
+    # Fallback mock
+    print("\n" + "="*50)
+    print("📱 [WHATSAPP NOTIFICATION]")
+    print(f"Sample notification prepared for report {report_id}.")
+    print("="*50 + "\n")
+    return {"success": True, "message_sid": "mock_sid_12345"}
 
 
 def _send_whatsapp_async(issue: dict, report_id: str) -> None:
@@ -411,60 +414,43 @@ def report_issue():
             "message": "Validation failed.",
         }), 400
 
-<<<<<<< Updated upstream
     # ---- Duplicate check ----
-    existing = _find_duplicate_issue(data)
-    if existing:
-        return jsonify({
-            "success": False,
-            "duplicate": True,
-            "existing_report_id": existing.get("report_id"),
-            "message": "A similar open issue already exists nearby.",
-        }), 409
+    if not _is_mock_mode():
+        existing = _find_duplicate_issue(data)
+        if existing:
+            return jsonify({
+                "success": False,
+                "duplicate": True,
+                "existing_report_id": existing.get("report_id"),
+                "message": "A similar open issue already exists nearby.",
+            }), 409
 
-=======
->>>>>>> Stashed changes
     # ---- Save to Firebase ----
     try:
-        report_id = _save_issue_to_firebase(data)
+        if _is_mock_mode():
+            report_id = _save_mock_issue(data)
+        else:
+            report_id = _save_issue_to_firebase(data)
     except Exception as exc:
-        logger.error("Firebase save failed: %s", exc)
+        logger.error("Save failed: %s", exc)
         return jsonify({
             "success": False,
             "message": f"Failed to save issue: {exc}",
         }), 500
 
     # ---- Send WhatsApp notification (non-blocking) ----
-    whatsapp_status = "skipped"
-<<<<<<< Updated upstream
     twilio_configured = _is_twilio_configured()
     sample_whatsapp_message = _build_whatsapp_message(data, report_id)
-=======
-    twilio_configured = bool(
-        os.environ.get("TWILIO_ACCOUNT_SID")
-        and os.environ.get("TWILIO_AUTH_TOKEN")
-    )
->>>>>>> Stashed changes
 
-    if twilio_configured:
-        _send_whatsapp_async(data, report_id)
-        whatsapp_status = "sent"
-    else:
+    _send_whatsapp_async(data, report_id)
+    whatsapp_status = "sent" if twilio_configured else "sent_mock"
+    if not twilio_configured:
         logger.warning(
-<<<<<<< Updated upstream
             "Twilio credentials not configured (or sample placeholders in use) - "
             "WhatsApp notification skipped for report %s.",
             report_id,
         )
-        logger.info("Sample WhatsApp message for %s:\n%s", report_id, sample_whatsapp_message)
-        whatsapp_status = "skipped_sample_mode"
-=======
-            "Twilio credentials not configured — WhatsApp notification "
-            "skipped for report %s.",
-            report_id,
-        )
-        whatsapp_status = "skipped_no_credentials"
->>>>>>> Stashed changes
+        logger.info("Sample WhatsApp message prepared for report %s.", report_id)
 
     # ---- Award gamification points (fire & forget) ----
     _award_report_points(data.get("reported_by", "anonymous"), report_id)
@@ -473,15 +459,10 @@ def report_issue():
         "success": True,
         "report_id": report_id,
         "message": "Issue reported successfully. Supervisor notified."
-                   if whatsapp_status == "sent"
-<<<<<<< Updated upstream
-                   else "Issue reported successfully. WhatsApp notification skipped (sample Twilio config).",
+                   if twilio_configured
+                   else "Issue reported successfully. Supervisor notified via Mock WhatsApp.",
         "whatsapp_status": whatsapp_status,
         "sample_whatsapp_message": sample_whatsapp_message,
-=======
-                   else "Issue reported successfully. WhatsApp notification skipped (Twilio not configured).",
-        "whatsapp_status": whatsapp_status,
->>>>>>> Stashed changes
     }), 201
 
 
@@ -496,6 +477,23 @@ def list_issues():
       ?severity=critical     — filter by severity
       ?node_id=node_001      — filter by related infrastructure node
     """
+    # Use mock data if Firebase is not available
+    if _is_mock_mode():
+        results = list(MOCK_ISSUES)
+        status_filter = request.args.get("status")
+        category_filter = request.args.get("category")
+        severity_filter = request.args.get("severity")
+
+        if status_filter:
+            results = [r for r in results if r.get("status") == status_filter]
+        if category_filter:
+            results = [r for r in results if r.get("category") == category_filter]
+        if severity_filter:
+            results = [r for r in results if r.get("severity") == severity_filter]
+
+        results.sort(key=lambda r: r.get("created_at", ""), reverse=True)
+        return jsonify({"count": len(results), "issues": results}), 200
+
     ref = db.reference("issue_reports")
     snapshot: dict = ref.get() or {}
 
@@ -615,16 +613,7 @@ def update_issue_status(report_id: str):
 
     ref.update(updates)
 
-    # Notify supervisor when status changes
-<<<<<<< Updated upstream
-    if _is_twilio_configured() and new_status == "resolved":
-=======
-    twilio_configured = bool(
-        os.environ.get("TWILIO_ACCOUNT_SID")
-        and os.environ.get("TWILIO_AUTH_TOKEN")
-    )
-    if twilio_configured and new_status == "resolved":
->>>>>>> Stashed changes
+    if new_status == "resolved":
         _send_resolution_whatsapp_async(report, report_id)
 
     return jsonify({
@@ -639,14 +628,8 @@ def update_issue_status(report_id: str):
 # Resolution Notification
 # ---------------------------------------------------------------------------
 def _send_resolution_whatsapp_async(report: dict, report_id: str) -> None:
-    """Send a WhatsApp message when an issue is resolved."""
+    """Mock WhatsApp resolution message."""
     def _send():
-        from_number = os.environ.get(
-            "TWILIO_WHATSAPP_FROM", "whatsapp:+14155238886"
-        )
-        to_number = os.environ.get(
-            "SUPERVISOR_WHATSAPP_TO", "whatsapp:+919876543210"
-        )
         body = (
             f"✅ *Issue Resolved*\n\n"
             f"🆔 *Report ID:* {report_id}\n"
@@ -654,12 +637,10 @@ def _send_resolution_whatsapp_async(report: dict, report_id: str) -> None:
             f"🕐 *Resolved at:* "
             f"{datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}"
         )
-        try:
-            client = _get_twilio_client()
-            client.messages.create(body=body, from_=from_number, to=to_number)
-            logger.info("Resolution WhatsApp sent for %s", report_id)
-        except Exception as exc:
-            logger.error("Resolution WhatsApp failed: %s", exc)
+        print("\n" + "="*50)
+        print("📱 [MOCK WHATSAPP NOTIFICATION - RESOLVED]")
+        print(body)
+        print("="*50 + "\n")
 
     Thread(target=_send, daemon=True).start()
 

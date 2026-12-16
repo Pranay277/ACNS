@@ -39,6 +39,11 @@ MANIFEST
 .env.test.local
 .env.production.local
 backend/.env
+Frontend/.env
+Frontend/.env.local
+Frontend/.env.development.local
+Frontend/.env.test.local
+Frontend/.env.production.local
 serviceAccountKey.json
 backend/serviceAccountKey.json
 
@@ -52,3 +57,8 @@ backend/serviceAccountKey.json
 *.swp
 .DS_Store
 Thumbs.db
+Frontend/build/
+Frontend/dist/
+npm-debug.log
+yarn-error.log
+*.sqlite3

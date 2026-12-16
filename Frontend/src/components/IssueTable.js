@@ -27,12 +27,16 @@ const normalizeIssue = (issue, index) => {
   const location =
     typeof issue.location === 'string'
       ? issue.location
-      : issue.location?.building || issue.building || 'Unknown location';
+      : issue.location?.building ||
+        issue.location?.campus_zone ||
+        (issue.location?.latitude != null && issue.location?.longitude != null
+          ? `${issue.location.latitude}, ${issue.location.longitude}`
+          : issue.building || 'Unknown location');
 
   return {
     id: issue.id || issue.report_id || index + 1,
     location,
-    issueType: issue.issueType || formatCategory(issue.category) || issue.title || 'Unknown',
+    issueType: issue.issueType || issue.title || formatCategory(issue.category),
     status: issue.status || 'open',
     reportedAt: issue.reportedAt || issue.created_at || null,
   };
